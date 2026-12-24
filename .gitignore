@@ -28,3 +28,6 @@ tp5/captures/
 _trash/
 # Node-RED : jamais les identifiants
 flows_cred.json
+
+# depot du binome, garde a part
+tpcomplet/
