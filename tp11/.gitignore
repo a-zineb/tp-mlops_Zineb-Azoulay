@@ -1,0 +1,11 @@
+api/.env
+db.sqlite3
+node_modules/
+.expo/
+dist/
+.dart_tool/
+build/
+__pycache__/
+logs/
+captures/*.html
+_trash/

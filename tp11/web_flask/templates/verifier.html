@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Controle de fraude</title>
+<style>
+ body{font-family:Calibri,Arial,sans-serif;background:#F2F5FB;color:#22304F;margin:0}
+ header{background:#1B2A5B;color:#fff;padding:14px 28px;font-size:20px;font-weight:bold}
+ header small{color:#7FE3CD;font-weight:normal;margin-left:10px}
+ main{max-width:520px;margin:24px auto;background:#fff;border:1px solid #E2E7F2;padding:22px 28px}
+ label{display:block;margin-top:12px;font-weight:bold}
+ input,select{width:100%;padding:7px;font-size:16px;margin-top:4px;box-sizing:border-box}
+ button{margin-top:18px;background:#00B396;color:#fff;border:0;padding:10px 22px;font-size:16px}
+ .ok{background:#D6F1EA;color:#0B4F47;padding:12px;margin-top:16px}
+ .alerte{background:#FDF1F0;color:#B03E38;padding:12px;margin-top:16px}
+</style></head>
+<body><header>Controle de fraude <small>application web Flask</small></header>
+<main>
+  <form method="post">
+    <label>Montant (MAD)<input name="montant" value="{{ valeurs.montant or 1800 }}"></label>
+    <label>Anciennete du compte (mois)
+      <input name="anciennete" value="{{ valeurs.anciennete or 30 }}"></label>
+    <label>Operations sur 24 h<input name="freq_24h" value="{{ valeurs.freq_24h or 4 }}"></label>
+    <label>Operation de nuit
+      <select name="nuit"><option value="1">oui</option><option value="0">non</option></select></label>
+    <button>Verifier</button>
+  </form>
+  {% if erreur %}<div class="alerte">{{ erreur }}</div>{% endif %}
+  {% if resultat %}
+  <div class="{{ 'alerte' if resultat.fraude else 'ok' }}">
+    {{ 'Fraude probable' if resultat.fraude else 'Transaction normale' }} :
+    probabilite {{ resultat.probabilite }}</div>
+  {% endif %}
+</main></body></html>
