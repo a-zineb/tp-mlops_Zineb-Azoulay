@@ -8,3 +8,12 @@ models/
 data/prepare/
 reports/
 data/transactions_corrompu.csv
+
+# rapports, captures et fichiers d'outils : gardes en local, pas sur GitHub
+MODEL_CARD.md
+*bilan-tp*.md
+tp11/reponses-questions.md
+tp11/README.md
+tp11/captures/
+.claude/
+AGENTS.md
