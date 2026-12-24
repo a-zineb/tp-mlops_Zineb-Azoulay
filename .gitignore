@@ -17,3 +17,14 @@ tp11/README.md
 tp11/captures/
 .claude/
 AGENTS.md
+
+# enonces, sauvegardes et donnees generees : pas du code
+*.pdf
+mlflow.db.*
+benali.csv
+medicaments.csv
+data/transactions_fuite.csv
+tp5/captures/
+_trash/
+# Node-RED : jamais les identifiants
+flows_cred.json
