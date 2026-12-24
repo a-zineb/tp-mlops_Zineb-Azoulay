@@ -1,0 +1,28 @@
+﻿random_state: 42
+test_size: 0.25
+f1_threshold: 0.75
+
+data:
+  raw: data/brut/ref-des-medicaments-cnops-2014.xlsx
+  dataset_name: referentiel-medicaments-cnops-2014
+  source: data.gov.ma (CNOPS)
+
+mlflow:
+  tracking_uri: http://127.0.0.1:5000
+
+experiments:
+  exploration: medicaments-exploration
+  pipeline: medicaments-pipeline
+
+model:
+  registered_name: medicament-generique
+
+# Algorithme utilise par le pipeline (changeable sans toucher au code)
+algorithm: hist_gradient_boosting
+
+hyperparameters:
+  logistic_regression: {max_iter: 2000}
+  linear_svc: {max_iter: 5000, random_state: 42}
+  knn: {n_neighbors: 7}
+  decision_tree: {max_depth: 8, random_state: 42}
+  hist_gradient_boosting: {random_state: 42}
