@@ -1,0 +1,64 @@
+schema: '2.0'
+stages:
+  preparer:
+    cmd: python src/preparer.py
+    deps:
+    - path: data/transactions.csv
+      hash: md5
+      md5: cf9f6f86c141e7df32c61715c493483f
+      size: 85902
+    - path: src/preparer.py
+      hash: md5
+      md5: b018fbb519fd23d7b97cfdc902e827a7
+      size: 518
+    params:
+      params.yaml:
+        preparation.test_size: 0.25
+    outs:
+    - path: data/prepare
+      hash: md5
+      md5: b524f0ee356152afffac553fc5cd6f4e.dir
+      size: 85943
+      nfiles: 2
+  entrainer:
+    cmd: python src/entrainer.py
+    deps:
+    - path: data/prepare
+      hash: md5
+      md5: b524f0ee356152afffac553fc5cd6f4e.dir
+      size: 85943
+      nfiles: 2
+    - path: src/entrainer.py
+      hash: md5
+      md5: 6b5247880cac92a6f9b1864e6c75d9f9
+      size: 536
+    params:
+      params.yaml:
+        entrainement.max_depth: 12
+        entrainement.n_estimators: 300
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: 5bfb2ca0ed87fb93fd167f9ed4c19e93
+      size: 8145241
+  evaluer:
+    cmd: python src/evaluer.py
+    deps:
+    - path: data/prepare
+      hash: md5
+      md5: b524f0ee356152afffac553fc5cd6f4e.dir
+      size: 85943
+      nfiles: 2
+    - path: models/model.pkl
+      hash: md5
+      md5: 5bfb2ca0ed87fb93fd167f9ed4c19e93
+      size: 8145241
+    - path: src/evaluer.py
+      hash: md5
+      md5: 25d0350a066716d5a04fb3431aa157a1
+      size: 715
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: f8ccba5c7e801af25e40a70148b065ac
+      size: 65
