@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MLOps : réponses aux questions des 11 TP</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  :root { --ink:#1d2330; --muted:#5b6474; --rule:#d9dde4; --accent:#1f4e8c; --soft:#f3f5f9; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: var(--ink); background:#fff;
+         font-size: 10.4pt; line-height: 1.45; margin: 0; }
+  .cover { text-align: center; padding: 60mm 0 0; page-break-after: always; }
+  .cover h1 { font-size: 26pt; color: var(--accent); margin: 0 0 6mm; letter-spacing: .2px; }
+  .cover .sub { font-size: 13pt; color: var(--muted); margin-bottom: 18mm; }
+  .cover .who { font-size: 12.5pt; font-weight: 600; }
+  .cover .meta { color: var(--muted); margin-top: 3mm; }
+  .cover .note { max-width: 135mm; margin: 22mm auto 0; text-align: left; font-size: 9.6pt;
+                 color: var(--muted); border-top: 1px solid var(--rule); padding-top: 4mm; }
+  h2 { font-size: 15pt; color: var(--accent); border-bottom: 2px solid var(--accent);
+       padding-bottom: 1.5mm; margin: 0 0 4mm; page-break-before: always; }
+  h2.first { page-break-before: auto; }
+  .q { margin: 0 0 3.4mm; page-break-inside: avoid; }
+  .q .t { font-weight: 650; margin-bottom: .8mm; }
+  .q .t b { color: var(--accent); }
+  .q p { margin: 0 0 1.4mm; }
+  ul { margin: .5mm 0 1.4mm 5mm; padding-left: 3mm; }
+  li { margin-bottom: .6mm; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; background: var(--soft);
+         padding: 0 1.2mm; border-radius: 2px; }
+  table { border-collapse: collapse; width: 100%; margin: 1mm 0 2mm; font-size: 9.4pt; page-break-inside: avoid; }
+  th, td { border: 1px solid var(--rule); padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .toc { columns: 2; font-size: 10pt; }
+  .toc div { margin-bottom: 1mm; }
+  .src { color: var(--muted); font-size: 9pt; margin: -2mm 0 3mm; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>MLOps : réponses aux questions des 11 TP</h1>
+  <div class="sub">Détection de transactions frauduleuses — de l'entraînement aux applications web et mobile</div>
+  <div class="who">Zineb Azoulay</div>
+  <div class="meta">EMSI · 5IASD · module MLOps · décembre 2026</div>
+  <div class="note">
+    Les réponses reprennent les questions « Questions du compte rendu » de chaque fiche de TP.
+    Les mesures citées proviennent des exécutions de Zineb Azoulay (fichiers <code>reports/</code>,
+    <code>tp10-api/bilan-tp10.md</code>, <code>tp11/bilan-tp11.md</code> et dépôt DVC du TP 4) ;
+    lorsqu'un chiffre vient de la fiche elle-même, il est signalé comme tel.
+  </div>
+</section>
+
+<section>
+<h2 class="first">Sommaire</h2>
+<div class="toc">
+  <div>TP 1 — Boîte à outils MLOps</div>
+  <div>TP 2 — Pipeline MLOps simple</div>
+  <div>TP 3 — Modèles et artefacts dans MLflow</div>
+  <div>TP 4 — Versionner les données avec DVC</div>
+  <div>TP 5 — AutoML et low-code (Orange, KNIME)</div>
+  <div>TP 6 — Modèle AutoML déployé (H2O, FLAML)</div>
+  <div>TP 7 — Automatiser les workflows (Prefect, Node-RED)</div>
+  <div>TP 8 — Techniques XAI</div>
+  <div>TP 9 — Docker et Kubernetes</div>
+  <div>TP 10 — API REST sécurisée</div>
+  <div>TP 11 — Applications web et mobile</div>
+</div>
+</section>
+
+<!-- ============================ TP 1 ============================ -->
+<section>
+<h2>TP 1 — Découvrir la boîte à outils MLOps</h2>
+
+<div class="q"><div class="t"><b>Q1.</b> Paramètre ou métrique ?</div>
+<p>Un <b>paramètre</b> est un réglage choisi <i>avant</i> l'entraînement, qui ne change pas pendant l'exécution :
+<code>max_depth=12</code>, <code>n_estimators=300</code>. Une <b>métrique</b> est un résultat <i>mesuré après</i> :
+<code>f1 = 0,8636</code> sur le jeu de test. On compare des exécutions en faisant varier les paramètres et en
+lisant les métriques.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Deux F1 très proches, deux durées très différentes : laquelle promouvoir ?</div>
+<p>La plus rapide. Un écart de F1 de quelques millièmes n'est pas significatif sur 1 250 transactions de test,
+alors qu'un modèle plus lent coûte à chaque prédiction (latence, mémoire, coût serveur). À qualité égale, on
+choisit le modèle le plus simple et le moins cher à servir.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Pourquoi l'alias <code>production</code> plutôt que le numéro de version ?</div>
+<p>Le service charge <code>models:/fraude@production</code> : pour promouvoir ou revenir en arrière, on déplace
+l'alias dans le registre, sans modifier ni redéployer le code du service. Un numéro de version écrit en dur
+obligerait à changer le code à chaque nouvelle version.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Que contient le fichier <code>.dvc</code> ?</div>
+<p>Un petit pointeur texte : l'empreinte <code>md5</code> du fichier, sa taille et son chemin
+(<code>cf9f6f86…</code>, 85 902 octets pour <code>transactions.csv</code> v1). Git versionne ce pointeur ; le
+contenu va dans le cache et le stockage DVC. Git ne doit pas suivre le CSV : chaque version d'un gros fichier
+resterait pour toujours dans l'historique et alourdirait le dépôt.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> Deux informations à journaliser en plus pour la reproductibilité</div>
+<ul>
+  <li>la version des données : l'empreinte md5 ou le tag DVC du jeu utilisé ;</li>
+  <li>la version du code : le commit Git ; et, idéalement, les versions des bibliothèques et la graine aléatoire.</li>
+</ul></div>
+</section>
+
+<!-- ============================ TP 2 ============================ -->
+<section>
+<h2>TP 2 — Mettre en œuvre un pipeline MLOps simple</h2>
+
+<div class="q"><div class="t"><b>Q1.</b> Pourquoi l'entraînement ne refait-il jamais le découpage ?</div>
+<p>Le découpage est fait une seule fois par l'étape de préparation, qui écrit <code>train.csv</code> et
+<code>test.csv</code>. Si l'entraînement redécoupait, les lignes de test pourraient changer ou servir à
+l'apprentissage : fuite d'information, F1 trop optimiste, et évaluation qui ne porte plus sur les mêmes lignes.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Intérêt des exécutions parent et enfants</div>
+<p>Chaque étape (préparer, entraîner, évaluer) a son propre run avec sa durée, ses paramètres et ses artefacts :
+on voit tout de suite quelle étape a échoué ou prend du temps. Le run parent regroupe la vue d'ensemble
+(paramètres, métriques finales, matrice de confusion) pour comparer des pipelines complets.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Comment choisir le seuil de 0,82 dans un vrai projet ?</div>
+<p>À partir de références mesurées et non d'un chiffre arbitraire : le F1 d'un modèle de base simple, celui du
+modèle actuellement en production (un nouveau modèle doit faire au moins aussi bien), et surtout le coût métier
+d'une fraude manquée et d'une fausse alerte, fixé avec la banque.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Deux <code>params.yaml</code> différents non versionnés</div>
+<p>Les deux pipelines produisent des modèles et des F1 différents sans que l'on sache pourquoi : impossible de
+reproduire un résultat, de savoir quel réglage a donné quel modèle, ni de comparer honnêtement. Versionner
+<code>params.yaml</code> dans Git (et le journaliser dans MLflow) rattache chaque modèle à ses réglages.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> Étape la plus coûteuse sur un vrai jeu de données</div>
+<p>L'entraînement, qui croît avec le volume et le nombre d'arbres. Cela impose de ne rejouer que les étapes
+nécessaires (cache DVC au TP 4), de limiter les essais coûteux et éventuellement de déporter l'entraînement sur une
+machine plus puissante.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> Avec <code>stratify</code>, le F1 passe de 0,8636 à 0,7849 (chiffres de la fiche)</div>
+<p>Le modèle n'est pas « moins bon » : le découpage stratifié change les lignes du jeu de test, donc la
+mesure. Sur 1 250 lignes, dont environ 140 fraudes, quelques fraudes plus difficiles suffisent à faire bouger le F1.
+On mesure la performance sur <i>un</i> échantillon de test : un seul F1 a une incertitude, d'où l'intérêt d'une
+validation croisée pour comparer des réglages.</p></div>
+</section>
+
+<!-- ============================ TP 3 ============================ -->
+<section>
+<h2>TP 3 — Enregistrer modèles et artefacts dans MLflow</h2>
+
+<div class="q"><div class="t"><b>Q1.</b> Trois éléments du dossier <code>model</code> en plus du fichier sérialisé</div>
+<ul>
+  <li><code>MLmodel</code> : la description du modèle (saveur, version de MLflow, <b>signature</b>) ;</li>
+  <li><code>requirements.txt</code> / <code>python_env.yaml</code> / <code>conda.yaml</code> : les dépendances pour recréer l'environnement ;</li>
+  <li><code>input_example.json</code> : un exemple d'entrée valide, utile pour tester le service.</li>
+</ul></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Version ou alias ?</div>
+<p>Une <b>version</b> est fixe et immuable (v1, v2, v3). Un <b>alias</b> est une étiquette déplaçable
+(<code>production</code>, <code>staging</code>). Le service utilise l'alias pour que la promotion et le retour
+arrière se fassent dans le registre, sans changer une ligne de code : c'est ce qu'a montré
+<code>src/rollback.py</code>.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Expliquer une décision prise il y a six mois</div>
+<p>La version du modèle qui a répondu ; son run MLflow (paramètres, métriques, artefacts, signature) ; le commit
+Git et la version DVC des données qui l'ont produit ; et les données de la transaction elle-même, conservées par
+l'application métier.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Pourquoi le commit Git et la version des données comme tags ?</div>
+<p>Parce que le modèle dépend des deux : avec le commit et l'empreinte des données, on peut ré-entraîner à
+l'identique, retrouver le code exact, et détecter qu'un modèle a été produit à partir d'un code non commité ou de
+données différentes.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> Intérêt de la signature pour l'équipe de l'API (TP 10)</div>
+<p>C'est le contrat d'entrée : noms et types des colonnes (<code>montant: double</code>, <code>anciennete: long</code>,
+<code>freq_24h: long</code>, <code>nuit: long</code>). Le serveur rejette une requête mal formée avant d'appeler le
+modèle. Mesuré : la requête complète renvoie <code>{"predictions": [1]}</code> (HTTP 200) ; sans la colonne
+<code>nuit</code>, le serveur répond HTTP 400 en citant le schéma attendu.</p></div>
+</section>
+
+<!-- ============================ TP 4 ============================ -->
+<section>
+<h2>TP 4 — Versionner données et expérimentations avec DVC</h2>
+
+<div class="q"><div class="t"><b>Q1.</b> Pourquoi la taille de <code>.git</code> ne redescend-elle pas ?</div>
+<p>Le gros fichier a été enregistré dans un commit : ses objets restent dans l'historique (et le reflog) même
+après <code>git reset</code> et la suppression du fichier. Git conserve tout ce qui a été commité ; d'où l'intérêt
+de ne jamais y mettre de gros fichiers.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Que contient le <code>.dvc</code>, et où sont les données ?</div>
+<p>Le pointeur (md5, taille, chemin). Les données sont en trois endroits : la copie de travail
+(<code>data/transactions.csv</code>), le cache local <code>.dvc/cache</code>, et le stockage distant
+(<code>C:\dvcstore</code>), alimenté par <code>dvc push</code>.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> <code>git checkout v1</code> sans <code>dvc checkout</code></div>
+<p>Le code et le pointeur reviennent en v1, mais le CSV reste celui de la v2 : le collègue entraîne et évalue
+le code v1 sur les données v2 sans s'en rendre compte. Mesuré : après <code>git checkout v1</code> puis
+<code>dvc checkout</code>, la première ligne redevient <code>493.42</code> ; sur <code>main</code>,
+<code>641.45</code> (= 493,42 × 1,3).</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Seul <code>max_depth</code> change : pourquoi la préparation n'est-elle pas rejouée ?</div>
+<p>DVC compare les empreintes des dépendances déclarées dans <code>dvc.yaml</code>. L'étape
+<code>preparer</code> ne dépend que de <code>preparation.test_size</code>, de son script et des données, qui n'ont
+pas changé. Mesuré : <code>Stage 'preparer' didn't change, skipping</code>, puis seuls <code>entrainer</code> et
+<code>evaluer</code> tournent (F1 0,8593 avec <code>max_depth=10</code>).</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> DVC et MLflow se recouvrent-ils ?</div>
+<p>Peu. DVC versionne les <b>données</b> et décrit le <b>pipeline</b> (dépendances, cache, reproduction ciblée).
+MLflow suit les <b>expériences</b> (paramètres, métriques, artefacts) et gère le <b>registre</b> et le service des
+modèles. Les deux se complètent : <code>dvc exp show</code> compare nos 3 expérimentations (F1 0,8594, 0,8626 et
+0,8593 contre 0,8636 pour la référence), MLflow garde la trace et sert le modèle choisi.</p></div>
+</section>
+
+<!-- ============================ TP 5 ============================ -->
+<section>
+<h2>TP 5 — Explorer les plateformes AutoML et low-code</h2>
+
+<div class="q"><div class="t"><b>Q1.</b> kNN : exactitude 0,904 mais F1 0,478 (chiffres de la fiche)</div>
+<p>Les classes sont déséquilibrées (11,4 % de fraudes) : un modèle qui prédit presque toujours « légitime » a une
+bonne exactitude mais rate les fraudes, d'où un F1 faible sur la classe 1. Le kNN calcule des distances : sans
+normalisation, <code>montant</code> (centaines de MAD) écrase <code>nuit</code> (0 ou 1). Normaliser donne le même
+poids à chaque variable, d'où le F1 de 0,780.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Sans « Replicable training », le F1 change</div>
+<p>Un résultat qui change à chaque exécution ne peut ni être reproduit ni comparé : on ne sait plus si un écart vient
+d'un réglage ou du hasard. Équivalents : la graine des nœuds KNIME (« Use static random seed », champ
+<code>seed</code>), <code>random_state</code> dans scikit-learn et <code>seed</code> dans FLAML.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> 29 fraudes manquées, 15 fausses alertes : laquelle coûte le plus cher ?</div>
+<p>La fraude manquée : la banque perd le montant et la confiance du client, alors qu'une fausse alerte coûte une
+vérification. Pour déplacer l'équilibre, on abaisse le seuil de décision (sous 0,5) ou on pondère la classe fraude :
+plus de fraudes détectées, au prix de plus de fausses alertes.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Pourquoi le nœud Number to String dans KNIME ?</div>
+<p>Les learners de classification KNIME exigent une cible nominale (texte). Lue comme nombre, <code>fraude</code>
+serait traitée comme une variable continue. Dans Orange, on déclare <code>fraude</code> comme cible
+catégorielle dans le widget de lecture ; si on l'oublie, Orange lance une <b>régression</b> et non une
+classification. Dans notre workflow, seule <code>fraude</code> est convertie : les quatre variables restent
+numériques.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> Composant AutoML de KNIME et FLAML</div>
+<p>Les deux automatisent le choix de l'algorithme et le réglage des hyperparamètres. Le composant KNIME prépare
+aussi les données, règle chaque modèle par validation croisée et livre un workflow de déploiement
+(<code>models/knime-automl</code>) ; FLAML cherche sous un budget de temps et laisse sa trace dans
+<code>reports/flaml.log</code> et dans les runs MLflow. Reste à notre charge : la question métier, la préparation
+des données, la métrique, et la vérification des résultats. Sur notre poste, la branche XGBoost du composant a
+échoué (« Step size of parameter eta… ») même désactivée : une boîte noire peut casser sans message clair.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> Versionner <code>.ows</code>, <code>.knwf</code> et <code>.pkcls</code></div>
+<p>Le <code>.ows</code> est un fichier XML texte : il va dans Git. Le <code>.knwf</code> et le modèle
+<code>.pkcls</code> sont des binaires : on les suit avec DVC (<code>dvc add</code>, pointeur dans Git, contenu
+dans le stockage), comme au TP 4. Pour servir en production, Orange s'arrête au fichier <code>.pkcls</code> (il faut
+du code Python pour l'exposer) et KNIME Analytics Platform n'expose pas de service REST : cela relève de KNIME
+Business Hub, payant.</p></div>
+
+<div class="q"><div class="t"><b>Q7.</b> Le réglage manuel (0,8669) et FLAML (0,8636) battent Orange et KNIME</div>
+<p>Cela ne remet pas en cause le low-code, qui sert à explorer vite, à montrer et à faire participer des
+non-développeurs. Notre essai KNIME le confirme aussi par ses limites : sans normalisation, la régression
+logistique n'a pas convergé et nos trois F1 sont restés à 0,50, 0,15 et 0,53. Le low-code ne dispense donc pas de
+préparer les données. Je le recommande pour le prototypage et la démonstration ; pour la production, un pipeline
+en code, versionné et testé.</p></div>
+</section>
+
+<!-- ============================ TP 6 ============================ -->
+<section>
+<h2>TP 6 — Créer et déployer un modèle via une plateforme AutoML</h2>
+<p class="src">Mesures : <code>reports/tp6_compte_rendu.md</code>.</p>
+
+<div class="q"><div class="t"><b>Q1.</b> Stacked Ensemble</div>
+<p>Un Stacked Ensemble combine les prédictions de plusieurs modèles de base à l'aide d'un méta-modèle. Ici,
+<code>StackedEnsemble_AllModels</code> obtient la meilleure AUC (0,98696, contre 0,98561 pour <code>GBM_1</code>).
+Pour un client dont la carte est bloquée, la justification devient difficile : il faut remonter du méta-modèle vers
+les modèles de base, puis vers les variables. Le gain d'AUC, de l'ordre du millième, se paie en explicabilité.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> <code>max_models</code>, <code>seed</code>, Deep Learning exclu</div>
+<p><code>max_models</code> fixe un budget en nombre de modèles, indépendant de la vitesse de la machine ;
+<code>seed</code> fixe les tirages ; Deep Learning n'est pas reproductible par défaut. Avec
+<code>max_runtime_secs=60</code>, le nombre de modèles dépendrait de la charge du poste : deux exécutions
+pourraient donner deux classements différents (H2O Flow l'indique : <i>models constrained by a time budget are not
+guaranteed reproducible</i>).</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Latence H2O environ 50 fois celle de FLAML</div>
+<p>Médiane de 473 à 496 ms pour H2O contre 7,5 à 12 ms pour FLAML. À chaque appel, H2O envoie les données au
+serveur Java, les analyse (<code>ParseSetup</code>, <code>Parse</code>), prédit avec plusieurs modèles puis renvoie
+le résultat par HTTP ; FLAML exécute un seul LightGBM dans le processus Python. Pour un paiement en temps réel :
+FLAML, au prix d'un F1 plus faible (0,8359 contre 0,8613).</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> « Object … not found »</div>
+<p>Le modèle vit dans la mémoire du serveur H2O ; le service MLflow n'en garde qu'une référence. Au redémarrage de
+H2O, le modèle disparaît alors que le service reste à l'écoute et répond 400 : H2O est un point de défaillance
+unique. Un test de port ne suffit pas : il faut envoyer régulièrement une vraie prédiction de test et alerter sur les
+erreurs 4xx/5xx, comme le flux Node-RED du TP 7.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> Quel modèle déployer ?</div>
+<p>FLAML, même si le réglage manuel a le meilleur F1 (0,8669 contre 0,8359) : il est bien plus rapide et plus léger
+(45 Ko contre 21,2 Mo). Ce choix est à revoir si le coût d'une fraude manquée dépasse largement celui d'une latence
+plus élevée : il faut chiffrer ce coût avec le métier.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> Reconstruire le modèle H2O dans deux ans</div>
+<p>Le script <code>src/h2o_automl.py</code> (Git), les données (DVC), la graine et les paramètres
+(<code>seed=42</code>, <code>max_models=10</code>, <code>exclude_algos</code>), les versions exactes (H2O 3.46.0.12,
+Java 17, Python 3.12, dépendances) et le système d'exploitation (XGBoost n'était pas disponible sous Windows, ce qui
+change le classement) ; idéalement le tout dans une image Docker.</p></div>
+</section>
+
+<!-- ============================ TP 7 ============================ -->
+<section>
+<h2>TP 7 — Automatiser les workflows MLOps</h2>
+<p class="src">Mesures : <code>reports/alertes.log</code>, <code>reports/tp7_preuves/prefect_executions.txt</code>.</p>
+
+<div class="q"><div class="t"><b>Q1.</b> Orchestrateur, low-code, intégration continue</div>
+<p>Prefect <b>exécute et surveille</b> des traitements Python récurrents (planification, réessais, journaux). Node-RED
+<b>branche</b> ces traitements sur des événements (un clic, une minuterie, une erreur) sans code. Une chaîne CI
+<b>valide le code</b> à chaque modification (tests, construction). Les trois sont complémentaires.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Échec un lundi à 6 h</div>
+<p>Le déploiement <code>hebdomadaire</code> (cron <code>0 6 * * 1</code>) passe en <code>FAILED</code> dans le tableau
+de bord Prefect, avec la tâche fautive et son message : par exemple
+<code>F1 0.2013 &lt; seuil 0.82 : modele refuse</code> lors de notre exécution refusée. L'équipe doit y trouver quelle
+tâche a échoué, pourquoi, et sur quelles données. Node-RED peut transformer cet échec en alerte (message, fichier,
+e-mail) pour que personne n'ait à surveiller l'écran.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Deux réessais sur le pipeline, aucun sur la validation</div>
+<p>Le pipeline peut échouer pour une cause passagère (fichier verrouillé, réseau) : réessayer a du sens. La validation
+est déterministe : un modèle refusé le sera à chaque essai, et réessayer ne ferait que retarder l'alerte.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Un bouton de réentraînement accessible à tous</div>
+<p>Risques : réentraînements en rafale, coût, modèle publié au mauvais moment, action malveillante. Protections :
+authentification de l'éditeur Node-RED, bouton réservé à un rôle, confirmation, limite de fréquence, journal de qui
+a déclenché, et la règle de validation qui reste le dernier garde-fou.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> L'incident de la règle « otherwise »</div>
+<p>Quand le service tombe, le nœud HTTP transmet un message d'erreur : avec « otherwise », il serait classé
+« Transaction normale ». Une surveillance qui confond panne et cas normal est pire que pas de surveillance. Notre flux
+utilise <code>== 1</code> et <code>== 0</code> et un nœud <code>catch</code> : pendant notre panne simulée, 9
+incidents <code>ECONNREFUSED 127.0.0.1:8101</code> ont été écrits dans <code>alertes.log</code>, puis plus aucun
+après le redémarrage. Leçon : toujours tester le cas de panne.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> Interface graphique ou fichier versionné</div>
+<p>Avantages : rapide, visuel, accessible à des non-développeurs. Risques : modifications non tracées, pas de revue,
+pas de tests. L'export <code>nodered/flows.json</code> versionne le flux, mais ne règle pas tout : il faut penser à
+l'exporter, l'éditeur peut diverger du fichier, les identifiants (<code>flows_cred.json</code>) ne doivent pas être
+commités, et un JSON généré se relit mal en revue.</p></div>
+
+<div class="q"><div class="t"><b>Q7.</b> Un autre déclencheur que la date ou le clic</div>
+<p>Une dérive des données (la distribution de <code>montant</code> change), une baisse du F1 mesurée sur les
+transactions confirmées, ou l'arrivée d'une nouvelle version des données (nouvelle empreinte DVC). On les détecte par
+un test statistique de dérive (par exemple avec Evidently) ou en surveillant les métriques en production.</p></div>
+</section>
+
+<!-- ============================ TP 8 ============================ -->
+<section>
+<h2>TP 8 — Appliquer des techniques XAI</h2>
+<p class="src">Mesures : <code>reports/tp8_preuves/</code> (forêt <code>models/model.pkl</code>, cas Mme Benali : 1 800 MAD, 30 mois, freq_24h = 4, de nuit).</p>
+
+<div class="q"><div class="t"><b>Q1.</b> Phrase et contrefactuel pour Mme Benali</div>
+<p>« Votre paiement de 1 800 MAD a été mis en attente surtout parce qu'il a été fait la nuit et que son montant est
+élevé par rapport à vos habitudes. » Contrefactuel : <b>le même paiement fait de jour n'aurait pas été signalé</b>
+(probabilité 0,890 → 0,098). On ne propose pas « ayez 92 mois d'ancienneté » : la cliente ne peut pas agir dessus, il
+faudrait attendre plus de cinq ans.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> MDI, permutation et SHAP donnent-ils le même classement ?</div>
+<table><tr><th>Variable</th><th>MDI</th><th>Permutation</th></tr>
+<tr><td>montant</td><td>0,480</td><td>0,591</td></tr>
+<tr><td>freq_24h</td><td>0,191</td><td>0,265</td></tr>
+<tr><td>anciennete</td><td>0,236</td><td>0,263</td></tr>
+<tr><td>nuit</td><td>0,093</td><td>0,193</td></tr></table>
+<p><code>montant</code> est premier partout, mais l'ordre suivant change. Le MDI mesure combien une variable sert aux
+divisions des arbres : il favorise les variables continues aux nombreux seuils possibles et sous-estime une variable
+binaire comme <code>nuit</code> (un seul seuil). La permutation mesure la perte de F1 quand on mélange la
+variable : <code>nuit</code> y compte deux fois plus (0,193).</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> LIME : contributions stables et instables</div>
+<p>Sur 5 graines, <code>montant</code> (+0,38 à +0,50) et <code>nuit</code> (+0,18 à +0,25) gardent toujours le même
+signe. <code>anciennete</code> change de signe avec 500 voisins (−0,007 à +0,060) et <code>freq_24h</code> avec
+2 000 voisins (−0,037 à +0,012). Règle : ne communiquer au client que les contributions stables d'une graine à
+l'autre, ici <code>montant</code> et <code>nuit</code>.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> La fuite de l'étape 7</div>
+<p>La permutation place <code>statut_enquete</code> très loin devant (0,754, contre 0,285 pour <code>montant</code>),
+et le F1 monte à 0,9323. Cette colonne n'est connue qu'<i>après</i> l'enquête : le modèle lit presque la réponse. Un F1
+qui bondit de 0,86 à 0,93 sans nouvelle idée doit alerter : c'est trop beau pour être vrai.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> Logistique (0,8593) ou forêt (0,8636) pour bloquer des paiements ?</div>
+<p>La régression logistique : l'écart de F1 (0,004) n'est pas significatif, et ses coefficients s'expliquent
+directement à un client et à un régulateur. Quand on bloque un paiement, pouvoir justifier la décision compte plus
+qu'un gain de quelques millièmes.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> Le groupe B a deux fois plus de fausses alertes</div>
+<p>Fausses alertes : 1,08 % pour A, 2,13 % pour B (rappel presque égal : 84,6 % et 85,5 %). Le modèle ne voit pas le
+groupe, mais il voit <code>anciennete</code>, qui sert de <b>variable proxy</b> : le groupe B est surtout composé de
+clients récents, que le modèle juge plus risqués. Métrique choisie : l'égalité des taux de fausses alertes, car c'est
+le tort fait aux clients honnêtes.</p></div>
+
+<div class="q"><div class="t"><b>Q7.</b> Comparer des explications d'outils différents</div>
+<p>Comparer le <b>classement</b> et le <b>signe</b> des contributions, pas leurs valeurs : Orange répartit
+<code>nuit</code> sur deux colonnes (une par modalité) et H2O exprime les contributions en log-cotes, alors que SHAP sur
+la forêt est en probabilité. Il faut regrouper les colonnes d'une même variable et ramener les échelles à une même
+unité avant de conclure.</p></div>
+
+<div class="q"><div class="t"><b>Q8.</b> Si la colonne fautive s'appelait <code>montant_verifie</code></div>
+<p>Le garde-fou par le nom ne la verrait plus ; celui qui mesure la <b>part de la variable en tête</b> la détecterait
+encore. Ici <code>statut_enquete</code> représente 0,754 / (0,754 + 0,285 + 0,056 + 0,046 + 0,045) = <b>63,6 %</b> de
+l'importance totale : une seule variable qui dépasse la moitié de l'importance doit bloquer le modèle.</p></div>
+
+<div class="q"><div class="t"><b>Q9.</b> Reconstituer la décision de Mme Benali dans six mois</div>
+<p>La version du modèle et son run MLflow (explications et <code>MODEL_CARD.md</code> journalisés par
+<code>src/journaliser.py</code>), le commit Git et la version DVC des données, les graines utilisées, et l'entrée de la
+transaction : avec ces éléments, on retrouve la même probabilité, 0,8899.</p></div>
+</section>
+
+<!-- ============================ TP 9 ============================ -->
+<section>
+<h2>TP 9 — Conteneuriser un modèle avec Docker et Kubernetes</h2>
+<p class="src">Mesures : <code>reports/tp9_compte_rendu.md</code>.</p>
+
+<div class="q"><div class="t"><b>Q1.</b> Image et conteneur</div>
+<p>Une image est un modèle figé en lecture seule (système, bibliothèques, code, modèle, empilés en couches) ; un
+conteneur en est une instance en cours d'exécution, avec sa couche modifiable, son nom et son identifiant. Le code
+fait partie de l'image : après une modification de <code>api/main.py</code>, il faut reconstruire l'image, supprimer
+l'ancien conteneur et en lancer un nouveau.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Pourquoi <code>==</code> dans <code>requirements.txt</code></div>
+<p>Pour installer exactement les mêmes versions à chaque construction. Le modèle a été sérialisé avec scikit-learn
+1.9.1 : avec une autre version, le chargement peut avertir, échouer, ou pire donner des prédictions légèrement
+différentes, et on perdrait silencieusement le 0,8899.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Durées de reconstruction : 3,1 s contre 62,0 s</div>
+<p>Chaque instruction produit une couche réutilisée tant qu'elle et ses fichiers ne changent pas. Bon ordre
+(<code>requirements.txt</code> et <code>pip install</code> avant <code>COPY api/</code>) : seule la copie du code est
+refaite, 3,1 s. Mauvais ordre (<code>COPY . .</code> avant <code>pip install</code>) : la modification invalide aussi
+l'installation, tout est réinstallé, 62,0 s.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> RUN, CMD, <code>--host 0.0.0.0</code>, EXPOSE</div>
+<p><code>RUN</code> s'exécute à la construction (<code>pip install</code>) ; <code>CMD</code> au démarrage de chaque
+conteneur (<code>uvicorn</code>). <code>0.0.0.0</code> fait écouter toutes les interfaces, sinon le service n'est
+joignable que de l'intérieur du conteneur. <code>EXPOSE</code> ne fait que documenter le port : il faut le publier
+avec <code>-p 8000:8000</code> (ou un Service dans Kubernetes).</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> Deployment, Service et étiquette</div>
+<p>Le Deployment maintient l'état voulu (image, réplicas, sondes) ; le Service donne une adresse stable et répartit
+la charge entre les pods prêts (62 et 66 requêtes) ; l'étiquette <code>app: fraude-api</code> relie les deux. Avec un
+selector <code>app: fraude</code>, le Service n'aurait aucun endpoint : les pods tourneraient, mais les clients
+recevraient des erreurs de connexion.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> 0/1 avant 1/1, et sans readinessProbe</div>
+<p>Le pod n'est compté prêt qu'après la réussite de la sonde sur <code>/health</code>, le temps de démarrer uvicorn
+et de charger le modèle. Sans sonde, le Service aurait envoyé du trafic au pod 2.1 en panne et le rolling update aurait
+pu supprimer les anciens pods sains. Avec la sonde : 0 erreur sur 335 requêtes, 100 % servies par la v2.0.</p></div>
+
+<div class="q"><div class="t"><b>Q7.</b> Erreurs pendant la mise à jour et <code>preStop</code></div>
+<p>0 erreur sur 295 requêtes. <code>preStop: sleep 5</code> retarde l'arrêt du pod : retiré du Service, il répond
+encore aux requêtes déjà en route pendant que le routage se met à jour, puis s'arrête proprement. Le test facultatif
+sans <code>preStop</code> n'a pas été réalisé.</p></div>
+
+<div class="q"><div class="t"><b>Q8.</b> Avantage / mesure obtenue</div>
+<table><tr><th>Avantage</th><th>Mesure obtenue</th></tr>
+<tr><td>Cohérence</td><td>0,8899 pour Mme Benali dans le notebook, dans Docker (étape 7) et dans Kubernetes (étape 14)</td></tr>
+<tr><td>Portabilité</td><td>archive de 150,9 MB ; après <code>rmi</code> puis <code>load</code>, même identifiant <code>954697b68899</code></td></tr>
+<tr><td>Évolutivité</td><td>2 pods : 62 / 66 requêtes, 0 erreur ; passage à 4/4 pods avec <code>kubectl scale</code></td></tr></table></div>
+</section>
+
+<!-- ============================ TP 10 ============================ -->
+<section>
+<h2>TP 10 — Construire, déployer et sécuriser l'API REST</h2>
+<p class="src">Mesures : <code>tp10-api/bilan-tp10.md</code>.</p>
+
+<div class="q"><div class="t"><b>Q1.</b> Flask 500, FastAPI 422 pour <code>montant=abc</code></div>
+<p>FastAPI : un 422 de 151 caractères qui nomme le champ et le type attendu, avant d'appeler le modèle. Le développeur
+de l'application cliente sait quoi corriger. Flask répond 500 (une erreur du serveur, qui ne dit pas que la faute vient
+de la requête) et, en mode debug, 5 458 caractères qui exposent le chemin et le code.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> 404, 405 et 422</div>
+<p><b>404</b> : la route n'existe pas. <b>405</b> : la route existe, mais pas avec cette méthode (GET au lieu de
+POST). <b>422</b> : la route et la méthode sont bonnes, mais le contenu est invalide (champ manquant, mauvais type,
+valeur hors bornes).</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Médianes de l'étape 6</div>
+<p>32,0 ms avec le modèle chargé une fois, 87,5 ms en le rechargeant à chaque appel : un rapport de 2,7 (débit divisé
+par 3, 31 contre 10 req/s). Les tests fonctionnels passent quand même, car la réponse est juste (0,8899) : ils vérifient
+le <i>quoi</i>, pas le <i>combien de temps</i>. Seul un test de performance (latence maximale) aurait détecté le
+problème.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Débits de l'étape 7</div>
+<p>34 req/s avec 1 processus et 67 req/s avec 2 (20 clients), médiane presque divisée par 2. Avec <code>--workers 2</code>,
+la limite de 60 requêtes par minute n'est plus exacte : chaque processus garde son propre compteur en mémoire, donc
+jusqu'à 120 requêtes passent. Il faut un compteur partagé (Redis) ou une limite à la passerelle.</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> L'espion a lu la clé admin</div>
+<p>Non : en HTTP, une clé de 43 caractères aléatoires circule en clair aussi bien que <code>admin</code>, et l'espion
+l'aurait lue (287 octets en clair). La longueur protège contre le dictionnaire, pas contre l'écoute. Il faut toujours
+combiner une clé forte et HTTPS : avec HTTPS, l'espion ne voit que des octets chiffres.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> Les 401 ne sont pas comptés par <code>limiter_debit</code></div>
+<p>Compter aussi les échecs d'authentification par adresse IP, et bloquer temporairement une source après quelques
+échecs (par exemple 5 par minute, avec un délai croissant), idéalement au niveau de la passerelle ; et journaliser les
+401 pour alerter.</p></div>
+
+<div class="q"><div class="t"><b>Q7.</b> <code>.env</code> dans <code>.gitignore</code> et <code>.dockerignore</code></div>
+<p>Pour qu'il n'entre ni dans le dépôt (historique public, définitif) ni dans l'image (lisible par <code>docker
+history</code> ou en extrayant les couches : notre brouillon y laissait <code>k3y-ex3mple-2026</code>). En production,
+la clé est fournie au lancement par un gestionnaire de secrets ou une variable d'environnement, jamais écrite dans le
+code ni dans l'image.</p></div>
+
+<div class="q"><div class="t"><b>Q8.</b> Une probabilité pour <code>nuit = 7</code></div>
+<p>Une erreur 500 se voit ; une probabilité plausible pour une entrée absurde passe inaperçue et peut déclencher une
+mauvaise décision (le brouillon a même répondu 0,0011 pour un montant de −5 000). Le modèle ne valide pas ses entrées :
+c'est à l'API de refuser (422) avant de l'appeler.</p></div>
+
+<div class="q"><div class="t"><b>Q9.</b> Les 8 pratiques : code ou déploiement ?</div>
+<p><b>Code de l'API</b> : clé d'API, validation des entrées, limite de débit, erreurs discrètes, journal sans données
+sensibles. <b>Déploiement</b> : HTTPS (certificat, proxy), secrets hors de l'image (variables d'environnement,
+<code>.dockerignore</code>), conteneur sans privilèges (utilisateur <code>app</code> : <code>Permission denied</code>
+au lieu de <code>root</code>).</p></div>
+</section>
+
+<!-- ============================ TP 11 ============================ -->
+<section>
+<h2>TP 11 — Applications web et mobile pour le modèle</h2>
+<p class="src">Application mobile : React Native (Expo). Voir <code>tp11/bilan-tp11.md</code>.</p>
+
+<div class="q"><div class="t"><b>Q1.</b> Un montant de −5 donne un verdict</div>
+<p>Le modèle ne connaît que des nombres : −5 est un réel valide, il applique ses calculs sans notion de montant
+possible. On vérifie maintenant à plusieurs endroits : le navigateur (<code>min</code> du champ), Flask v2 (bornes),
+le formulaire Django (<code>min_value</code>/<code>max_value</code>), et l'API (Pydantic, 422) sur laquelle s'appuie
+l'application mobile.</p></div>
+
+<div class="q"><div class="t"><b>Q2.</b> Flask charge <code>model.pkl</code>, Django appelle l'API</div>
+<p>Avec Flask, chaque nouvelle version oblige à recopier le modèle et à redéployer chaque application, avec un risque
+de versions différentes en même temps. Avec Django, on redéploie seulement l'API ; les applications ne changent pas
+tant que le contrat est le même, et <code>version_modele</code> indique quelle version a répondu. Contrepartie : la
+dépendance au réseau et à la disponibilité de l'API.</p></div>
+
+<div class="q"><div class="t"><b>Q3.</b> Les fichiers de Django</div>
+<p><code>models.py</code> : la table des vérifications ; <code>forms.py</code> : les champs et leurs bornes ;
+<code>views.py</code> : la logique (valider, appeler l'API, enregistrer, afficher) ; <code>urls.py</code> : quelle
+adresse appelle quelle vue ; <code>admin.py</code> : l'historique dans l'administration. La base garde les données
+métier (montant, ancienneté, nuit, date, verdict) ; le journal de l'API ne garde que l'identifiant, la version, la
+probabilité et la durée : minimisation des données personnelles.</p></div>
+
+<div class="q"><div class="t"><b>Q4.</b> Pourquoi CORS pour l'application dans le navigateur ?</div>
+<p>CORS est une règle du navigateur : une page servie par une origine (port 8081 ou 8082) ne peut lire la réponse
+d'une autre origine (port 8000) que si celle-ci l'autorise. Django appelle l'API de serveur à serveur, et
+l'application sur téléphone n'est pas une page web : pas de navigateur, donc pas de CORS. Pour une page sur 8090 :
+ajouter <code>http://localhost:8090</code> aux origines autorisées dans <code>api/.env</code> et redémarrer l'API
+(jamais <code>*</code>).</p></div>
+
+<div class="q"><div class="t"><b>Q5.</b> <code>localhost</code> dans l'émulateur, et l'adresse à utiliser</div>
+<p>Dans l'émulateur Android, <code>localhost</code> désigne l'émulateur lui-même ; <code>10.0.2.2</code> est l'alias
+du poste, qui n'existe que dans l'émulateur : dans Chrome, l'appel attend puis échoue. La fiche propose
+<code>kIsWeb</code> pour Flutter ; avec React Native, notre application lit une seule adresse dans
+<code>src/config.js</code>, à changer selon l'endroit où elle tourne : <code>http://localhost:8000</code> dans le
+navigateur, <code>http://10.0.2.2:8000</code> dans l'émulateur, l'adresse du poste sur le même wifi pour un vrai
+téléphone.</p></div>
+
+<div class="q"><div class="t"><b>Q6.</b> Tester la couche service avant l'écran</div>
+<p>Pour vérifier la logique seule, vite et de façon reproductible, dans les cinq situations : si l'écran échoue
+ensuite, on sait que la cause est dans l'écran. Sans délai d'attente (<code>AbortController</code> dans
+<code>src/service.js</code>), au cas 5 l'appel attendrait indéfiniment : chargement sans fin, bouton bloqué, aucun
+message.</p></div>
+
+<div class="q"><div class="t"><b>Q7.</b> Les quatre états de l'écran</div>
+<p>Formulaire (repos), chargement, résultat, erreur. Le bouton est désactivé pendant l'appel pour éviter les doubles
+envois (deux prédictions, quota de 60 requêtes par minute consommé) et pour montrer que la demande est en cours.</p></div>
+
+<div class="q"><div class="t"><b>Q8.</b> L'API passée en conteneur sans changer les applications</div>
+<p>Le contrat est resté le même : même adresse et port, même route <code>POST /v1/predict</code>, mêmes champs, même
+en-tête <code>X-API-Key</code> ; la clé et les origines sont fournies au lancement (<code>.env</code>), pas écrites
+dans l'image. Seule la façon de lancer l'API a changé.</p></div>
+
+<div class="q"><div class="t"><b>Q9.</b> La clé <code>cle-app-mobile-tp11</code> est-elle secrète ?</div>
+<p>Elle reste secrète côté serveur : Django la lit dans <code>.env</code>, le navigateur ne la voit jamais. Dans une
+application livrée, elle est lisible (APK, bundle JavaScript) : elle identifie l'application, elle ne l'authentifie
+pas. Pour le grand public : authentification des utilisateurs (OAuth2 / OpenID Connect, jetons courts), un serveur
+intermédiaire qui garde la vraie clé, une limite par utilisateur et la rotation des clés.</p></div>
+
+<div class="q"><div class="t"><b>Q10.</b> Android refuse le HTTP en clair</div>
+<p>Côté API : HTTPS avec un certificat valide (proxy inverse ou plateforme cloud) et les origines de production.
+Côté application : une adresse <code>https://</code>, retirer l'autorisation du trafic en clair du manifeste, et ne
+plus jamais utiliser <code>10.0.2.2</code> ni une adresse IP locale.</p></div>
+</section>
+
+</body>
+</html>
